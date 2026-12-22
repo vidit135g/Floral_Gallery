@@ -223,6 +223,28 @@ public class PhotoGridAdapter extends RecyclerView.Adapter<RecyclerView.ViewHold
 
     private PhotoTimeline.Row rowAt(int position) { return timeline.rows.get(position); }
 
+    /**
+     * The file path at an adapter position, or null when that position is a
+     * date header rather than a photograph. Used by the hue rail, which dims
+     * by position without needing to know how the timeline is built.
+     */
+    public String pathAt(int position) {
+        if (timeline == null || position < 0 || position >= timeline.rows.size()) return null;
+        PhotoTimeline.Row r = timeline.rows.get(position);
+        return (r == null || r.header || r.item == null) ? null : r.item.getPath();
+    }
+
+    /** Every photograph currently in the timeline, for background hue indexing. */
+    public java.util.List<String> allPaths() {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        if (timeline == null) return out;
+        for (PhotoTimeline.Row r : timeline.rows) {
+            if (r != null && !r.header && r.item != null && r.item.getPath() != null)
+                out.add(r.item.getPath());
+        }
+        return out;
+    }
+
     public GridLayoutManager.SpanSizeLookup spanSizeLookup() {
         return new GridLayoutManager.SpanSizeLookup() {
             @Override public int getSpanSize(int position) {

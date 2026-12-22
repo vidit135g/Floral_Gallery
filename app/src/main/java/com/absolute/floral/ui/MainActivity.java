@@ -126,6 +126,7 @@ public class MainActivity extends ThemeableActivity implements CheckRefreshClick
     private int photoSpan = 3;
     private com.absolute.floral.soma.PhotoNav photoNav;
     private com.absolute.floral.soma.SearchFab searchFab;
+    private com.absolute.floral.soma.HueRail hueRail;
     private com.absolute.floral.soma.ProfileAvatar profileAvatar;
     private androidx.core.widget.NestedScrollView collectionsScroll;
     private androidx.core.widget.NestedScrollView homeScroll;
@@ -513,6 +514,35 @@ public class MainActivity extends ThemeableActivity implements CheckRefreshClick
         searchFab.setOnClickListener(v ->
                 startActivity(new Intent(MainActivity.this, SearchActivity.class)));
 
+        // The colour axis. Scroll moves the library through time; this moves it
+        // through hue. It lives over the grid rather than inside it so the grid's
+        // own layout, spans and selection behaviour are untouched.
+        hueRail = new com.absolute.floral.soma.HueRail(this);
+        hueRail.setDark(!soma.lightBase);
+        hueRail.setVisibility(View.GONE);
+        int railW = Math.round(18 * d);
+        FrameLayout.LayoutParams railLp = new FrameLayout.LayoutParams(railW,
+                ViewGroup.LayoutParams.MATCH_PARENT);
+        railLp.gravity = android.view.Gravity.END;
+        railLp.rightMargin = Math.round(5 * d);
+        host.addView(hueRail, railLp);
+        hueRail.post(() -> hueRail.setPadding(0,
+                recyclerView.getPaddingTop() + Math.round(8 * d), 0, Math.round(96 * d)));
+        // Give the grid back the strip the rail sits in. Without this the last
+        // column runs underneath it, so the rail covers the photographs it is
+        // meant to be filtering.
+        recyclerView.setPadding(recyclerView.getPaddingLeft(), recyclerView.getPaddingTop(),
+                recyclerView.getPaddingRight() + railW + Math.round(10 * d),
+                recyclerView.getPaddingBottom());
+        hueRail.setOnBand(bucket -> applyHueDim());
+        recyclerView.addOnScrollListener(new RecyclerView.OnScrollListener() {
+            @Override public void onScrolled(RecyclerView rv, int dx, int dy) {
+                // Recycled views arrive with whatever alpha they last had, so the
+                // dim has to be re-stated as rows come back into view.
+                if (hueRail != null && hueRail.getVisibility() == View.VISIBLE) applyHueDim();
+            }
+        });
+
         // letter-based profile avatar, top-right on every tab -> Settings
         final Toolbar tb = findViewById(R.id.toolbar);
         profileAvatar = new com.absolute.floral.soma.ProfileAvatar(this);
@@ -550,6 +580,47 @@ public class MainActivity extends ThemeableActivity implements CheckRefreshClick
         recyclerView.post(() -> com.absolute.floral.soma.Anim.enterChildren(recyclerView, 20, 20));
     }
 
+    /* ---------------- the colour axis ---------------- */
+
+    /**
+     * Ask for a hue measurement for everything the library currently holds.
+     *
+     * The work is one low-priority background thread and each photograph is
+     * measured once for the life of the process, so this is safe to call every
+     * time the tab is opened.
+     */
+    private void indexHues() {
+        if (photoAdapter == null) return;
+        for (String p : photoAdapter.allPaths()) {
+            com.absolute.floral.soma.HueIndex.request(p, (path, bucket) ->
+                    runOnUiThread(() -> {
+                        if (hueRail != null && hueRail.selected() >= 0) applyHueDim();
+                    }));
+        }
+    }
+
+    /**
+     * Push the rail's selection onto the views that are actually on screen.
+     *
+     * Deliberately not notifyDataSetChanged: rebinding the grid would drop
+     * scroll position and restart every thumbnail load for what is a purely
+     * visual state. Walking the visible children costs nothing and leaves the
+     * adapter's own contract alone.
+     */
+    private void applyHueDim() {
+        if (recyclerView == null || photoAdapter == null || hueRail == null) return;
+        int bucket = hueRail.selected();
+        for (int i = 0; i < recyclerView.getChildCount(); i++) {
+            View child = recyclerView.getChildAt(i);
+            int pos = recyclerView.getChildAdapterPosition(child);
+            if (pos == RecyclerView.NO_POSITION) continue;
+            String path = photoAdapter.pathAt(pos);
+            if (path == null) { child.setAlpha(1f); continue; }   // a date header
+            boolean keep = com.absolute.floral.soma.HueIndex.matches(path, bucket);
+            child.setAlpha(keep ? 1f : 0.16f);
+        }
+    }
+
     /* ---------------- two-tab switching ---------------- */
 
     private void selectTab(int tab) {
@@ -570,6 +641,13 @@ public class MainActivity extends ThemeableActivity implements CheckRefreshClick
         librarySoma = soma;
         lastSubtitle = "";
         if (library) recyclerView.post(this::updateLibrarySubtitle);
+        if (hueRail != null) {
+            hueRail.setDark(!soma.lightBase);
+            hueRail.setVisibility(library ? View.VISIBLE : View.GONE);
+            // Leaving a band selected behind the user's back would make the
+            // library look like it had lost photographs on the way back to it.
+            if (!library) hueRail.clear(); else recyclerView.post(this::indexHues);
+        }
 
         View show = isHome ? homeScroll : library ? recyclerView : collectionsScroll;
         for (View v : new View[]{ homeScroll, recyclerView, collectionsScroll }) {
