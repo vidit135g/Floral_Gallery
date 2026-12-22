@@ -148,15 +148,31 @@ public class InfoUtil {
         if (exif != null) {
             Object latitudeObject = ExifUtil.getCastValue(exif, ExifInterface.TAG_GPS_LATITUDE);
             Object longitudeObject = ExifUtil.getCastValue(exif, ExifInterface.TAG_GPS_LONGITUDE);
-            if (latitudeObject != null && longitudeObject != null) {
-                boolean positiveLat = ExifUtil.getCastValue(exif, ExifInterface.TAG_GPS_LATITUDE_REF).equals("N");
-                double latitude = Double.parseDouble(Parser.parseGPSLongOrLat(String.valueOf(latitudeObject), positiveLat));
+            // The hemisphere refs are read before the guard rather than inside it.
+            // EXIF requires them wherever coordinates are present, but a malformed
+            // file can carry a latitude with no N/S, and calling equals() on that
+            // missing value is what crashed here. Coordinates without a hemisphere
+            // are ambiguous anyway - 28.6 N and 28.6 S are different continents -
+            // so an incomplete fix that guessed a default would show a confidently
+            // wrong place. Falling through to NO_DATA says what is actually known.
+            Object latitudeRef = ExifUtil.getCastValue(exif, ExifInterface.TAG_GPS_LATITUDE_REF);
+            Object longitudeRef = ExifUtil.getCastValue(exif, ExifInterface.TAG_GPS_LONGITUDE_REF);
+            if (latitudeObject != null && longitudeObject != null
+                    && latitudeRef != null && longitudeRef != null) {
+                try {
+                    boolean positiveLat = "N".equals(String.valueOf(latitudeRef));
+                    double latitude = Double.parseDouble(Parser.parseGPSLongOrLat(String.valueOf(latitudeObject), positiveLat));
 
-                boolean positiveLong = ExifUtil.getCastValue(exif, ExifInterface.TAG_GPS_LONGITUDE_REF).equals("E");
-                double longitude = Double.parseDouble(Parser.parseGPSLongOrLat(String.valueOf(longitudeObject), positiveLong));
-                String locationString = latitude + "," + longitude;
+                    boolean positiveLong = "E".equals(String.valueOf(longitudeRef));
+                    double longitude = Double.parseDouble(Parser.parseGPSLongOrLat(String.valueOf(longitudeObject), positiveLong));
+                    String locationString = latitude + "," + longitude;
 
-                return new LocationItem(context.getString(R.string.info_location), locationString);
+                    return new LocationItem(context.getString(R.string.info_location), locationString);
+                } catch (NumberFormatException | NullPointerException e) {
+                    // This panel is a read-only view of someone's photo and has no
+                    // business taking the app down over a bad tag.
+                    e.printStackTrace();
+                }
             }
         }
         return new LocationItem(context.getString(R.string.info_location), ExifUtil.NO_DATA);
