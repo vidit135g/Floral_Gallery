@@ -25,7 +25,7 @@ android {
         // including this tree's own 27..33, which were never uploaded. The build
         // that took production on 7 Oct came from a different, older tree and
         // jumped to a date code; the only way back onto the store is above it.
-        versionCode 20261222
+        versionCode 20261223
         versionName "4.7"
         vectorDrawables.useSupportLibrary = true
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
