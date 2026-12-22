@@ -681,6 +681,9 @@ public class ExifUtil {
     }
 
     public static void saveExifData(String path, ExifItem[] exifData) {
+        if (path == null || exifData == null) {
+            return;
+        }
         try {
             ExifInterface exif = new ExifInterface(path);
             for (int i = 0; i < exifData.length; i++) {

@@ -152,10 +152,13 @@ public class StorageRetriever extends Retriever {
     public void onDestroy() {
         cancelTimeout();
         //cancel all threads when Activity is being destroyed
-        if (threads != null) {
-            for (int i = 0; i < threads.size(); i++) {
-                if (threads.get(i) != null) {
-                    threads.get(i).cancel();
+        final ArrayList<AbstractThread> running = threads;
+        if (running != null) {
+            synchronized (running) {
+                for (AbstractThread thread : running) {
+                    if (thread != null) {
+                        thread.cancel();
+                    }
                 }
             }
         }
@@ -164,17 +167,19 @@ public class StorageRetriever extends Retriever {
     private void searchStorage(final Activity context, final StorageSearchCallback callback) {
         File[] dirs = Provider.getDirectoriesToSearch(context);
 
-        threads = new ArrayList<>();
+        final ArrayList<AbstractThread> running = new ArrayList<>();
+        threads = running;
 
-        Thread.Callback threadCallback = new Thread.Callback() {
-            @Override
-            public void done(Thread thread, ItemLoader.Result result) {
+        // Workers finish on their own threads: everything they share is
+        // guarded, and all of them are registered before any one starts, so
+        // a fast worker can no longer end the scan while others still write.
+        Thread.Callback threadCallback = (thread, result) -> {
+            synchronized (running) {
                 callback.onThreadResult(result);
-                threads.remove(thread);
+                running.remove(thread);
                 thread.cancel();
-                if (threads.size() == 0) {
+                if (running.isEmpty()) {
                     callback.done();
-                    threads = null;
                 }
             }
         };
@@ -189,9 +194,16 @@ public class StorageRetriever extends Retriever {
                 ItemLoader itemLoader = new AlbumLoader()/*.setDateRetriever(dateRetriever)*/;
                 Thread thread = new Thread(context, files, itemLoader)
                         .setCallback(threadCallback);
-                threads.add(thread);
-                thread.start();
+                running.add(thread);
             }
+        }
+
+        if (running.isEmpty()) {
+            callback.done();
+            return;
+        }
+        for (AbstractThread thread : new ArrayList<>(running)) {
+            thread.start();
         }
     }
 

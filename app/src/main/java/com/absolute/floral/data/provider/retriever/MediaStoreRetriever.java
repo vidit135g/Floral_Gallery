@@ -57,9 +57,21 @@ public class MediaStoreRetriever extends Retriever {
         AsyncTask.execute(new Runnable() {
             @Override
             public void run() {
-                final Cursor cursor = context.getContentResolver().query(queryUri, projection,
-                        selection, null, MediaStore.Files.FileColumns.DATE_ADDED);
+                Cursor cursor = null;
+                try {
+                    cursor = context.getContentResolver().query(queryUri, projection,
+                            selection, null, MediaStore.Files.FileColumns.DATE_ADDED);
+                } catch (RuntimeException e) {
+                    // e.g. "Volume external_primary not found" while storage
+                    // is still mounting
+                    e.printStackTrace();
+                }
                 if (cursor == null) {
+                    // still answer, so the screen is not left loading
+                    MediaProvider.OnMediaLoadedCallback failed = getCallback();
+                    if (failed != null) {
+                        failed.onMediaLoaded(albums);
+                    }
                     return;
                 }
                 if (hiddenFolders) {

@@ -725,7 +725,7 @@ public class MainActivity extends ThemeableActivity implements CheckRefreshClick
     public void onActivityReenter(final int resultCode, Intent intent) {
         super.onActivityReenter(resultCode, intent);
 
-        if (intent.getAction() != null
+        if (intent != null && intent.getAction() != null && intent.getExtras() != null
                 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP
                 && intent.getAction().equals(ItemActivity.SHARED_ELEMENT_RETURN_TRANSITION)
                 && Settings.getInstance(this).getStyleInstance(this, pick_photos) instanceof NestedRecyclerView) {
@@ -739,6 +739,10 @@ public class MainActivity extends ThemeableActivity implements CheckRefreshClick
                 final int sharedElementReturnPosition = tmpReenterState.getInt(AlbumActivity.EXTRA_CURRENT_ALBUM_POSITION);
                 int index = -1;
                 ArrayList<Album> albums = MediaProvider.getAlbumsWithVirtualDirectories(this);
+                if (albums == null) {
+                    // the process was restarted and nothing is loaded yet
+                    return;
+                }
                 for (int i = 0; i < albums.size(); i++) {
                     Log.d("MainActivity", "albums: " + albums.get(i).getPath());
                     if (albums.get(i).getPath().equals(albumPath)) {

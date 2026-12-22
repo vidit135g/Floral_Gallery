@@ -352,8 +352,11 @@ public class FileExplorerActivity extends ThemeableActivity
                 runOnUiThread(new Runnable() {
                     @Override
                     public void run() {
-                        filesProvider.onDestroy();
-                        filesProvider = null;
+                        // a second load can finish after the first cleared this
+                        if (filesProvider != null) {
+                            filesProvider.onDestroy();
+                            filesProvider = null;
+                        }
 
                         if (dir != null) {
                             FileExplorerActivity.this.currentDir = dir;

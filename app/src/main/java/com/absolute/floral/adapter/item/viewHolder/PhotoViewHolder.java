@@ -1,5 +1,7 @@
 package com.absolute.floral.adapter.item.viewHolder;
 
+import android.os.AsyncTask;
+import android.content.Context;
 import android.annotation.SuppressLint;
 import android.view.GestureDetector;
 import android.view.MotionEvent;
@@ -93,8 +95,6 @@ public class PhotoViewHolder extends ViewHolder {
         imageView.setDoubleTapZoomScale(1.0f);
 
         //imageView.setOrientation(SubsamplingScaleImageView.ORIENTATION_USE_EXIF);
-        int orientation = ExifUtil.getExifOrientationAngle(view.getContext(), albumItem);
-        imageView.setOrientation(orientation);
 
         final GestureDetector gestureDetector
                 = new GestureDetector(imageView.getContext(),
@@ -113,18 +113,37 @@ public class PhotoViewHolder extends ViewHolder {
             }
         });
 
-        ItemViewUtil.bindSubsamplingImageView(
-                imageView,
-                (Photo) albumItem,
-                new SubsamplingScaleImageView.DefaultOnImageEventListener() {
-                    @Override
-                    public void onImageLoaded() {
-                        super.onImageLoaded();
-                        transitionView.setVisibility(View.INVISIBLE);
-                        imageViewWasBound = true;
-                        PhotoViewHolder.this.onImageLoaded();
-                    }
-                });
+        // reading EXIF opens the file, which froze the UI on slow storage
+        final Context context = view.getContext().getApplicationContext();
+        final AlbumItem item = albumItem;
+        AsyncTask.THREAD_POOL_EXECUTOR.execute(() -> {
+            int angle = 0;
+            try {
+                angle = ExifUtil.getExifOrientationAngle(context, item);
+            } catch (RuntimeException e) {
+                e.printStackTrace();
+            }
+            final int orientation = angle;
+            imageView.post(() -> {
+                // the page may have been recycled while the file was read
+                if (albumItem != item || imageViewWasBound) {
+                    return;
+                }
+                imageView.setOrientation(orientation);
+                    ItemViewUtil.bindSubsamplingImageView(
+                            imageView,
+                            (Photo) albumItem,
+                            new SubsamplingScaleImageView.DefaultOnImageEventListener() {
+                                @Override
+                                public void onImageLoaded() {
+                                    super.onImageLoaded();
+                                    transitionView.setVisibility(View.INVISIBLE);
+                                    imageViewWasBound = true;
+                                    PhotoViewHolder.this.onImageLoaded();
+                                }
+                            });
+            });
+        });
     }
 
     private void scaleDown(final ItemActivity.Callback callback) {

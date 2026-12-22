@@ -403,6 +403,11 @@ public class AlbumActivity extends ThemeableActivity
     }
 
     private void onAlbumLoaded(Bundle savedInstanceState) {
+        if (album == null || recyclerViewAdapter == null) {
+            // the folder is gone, or the screen was closed while loading
+            finish();
+            return;
+        }
         int sort_by = Settings.getInstance(this).sortAlbumBy();
         SortUtil.sort(album.getAlbumItems(), sort_by);
 
