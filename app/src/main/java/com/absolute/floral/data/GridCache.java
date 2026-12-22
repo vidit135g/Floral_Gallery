@@ -35,6 +35,10 @@ public final class GridCache {
 
     public static void save(final Context c, final List<Album> albums) {
         if (albums == null) return;
+        int total = 0;
+        for (Album a : albums) if (a != null && a.getAlbumItems() != null) total += a.getAlbumItems().size();
+        // too big to snapshot: a half-written one could not be read back anyway
+        if (total > MAX_ITEMS) { clear(c); return; }
         final Context app = c.getApplicationContext();
         final ArrayList<Album> snapshot = new ArrayList<>(albums);
         new Thread(() -> {

@@ -37,6 +37,8 @@ public final class AspectIndex {
         loading = true;
         final ContentResolver cr = context.getApplicationContext().getContentResolver();
         new Thread(() -> {
+            // indexing yields to the UI: it starts exactly when the app is opening
+            android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND);
             int before = CACHE.size();
             try {
                 read(cr, MediaStore.Images.Media.EXTERNAL_CONTENT_URI, true);

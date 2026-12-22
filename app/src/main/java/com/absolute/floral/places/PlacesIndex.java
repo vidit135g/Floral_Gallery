@@ -46,6 +46,8 @@ public class PlacesIndex {
         if (running.getAndSet(true)) return;
         final Context app = ctx.getApplicationContext();
         new Thread(() -> {
+            // indexing yields to the UI: it starts exactly when the app is opening
+            android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND);
             try {
                 List<Place> r = scan(app);
                 places = r;

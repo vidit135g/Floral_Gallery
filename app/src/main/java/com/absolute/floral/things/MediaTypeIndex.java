@@ -40,6 +40,8 @@ public class MediaTypeIndex {
         if (running.getAndSet(true)) { cb.onReady(types); return; }
         final Context app = ctx.getApplicationContext();
         new Thread(() -> {
+            // indexing yields to the UI: it starts exactly when the app is opening
+            android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND);
             try {
                 LinkedHashMap<String, List<AlbumItem>> r = scan();
                 types = r;

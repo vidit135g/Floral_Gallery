@@ -42,6 +42,8 @@ public class LibrarySnapshot {
         }
         final Context app = ctx.getApplicationContext();
         new Thread(() -> {
+            // indexing yields to the UI: it starts exactly when the app is opening
+            android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND);
             LibrarySnapshot s = compute(app);
             // don't cache an empty read — the media provider may just not be ready yet
             if (s.photos + s.videos + s.albums > 0) {
