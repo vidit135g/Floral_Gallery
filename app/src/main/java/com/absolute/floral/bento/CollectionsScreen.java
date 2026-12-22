@@ -532,7 +532,7 @@ public final class CollectionsScreen {
                 row = new LinearLayout(a);
                 row.setOrientation(LinearLayout.HORIZONTAL);
                 LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, dp(a, 96));
+                        ViewGroup.LayoutParams.MATCH_PARENT, dp(a, 112));
                 rlp.topMargin = dp(a, 9);
                 grid.addView(row, rlp);
             } else {
