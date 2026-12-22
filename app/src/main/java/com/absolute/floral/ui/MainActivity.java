@@ -538,6 +538,20 @@ public class MainActivity extends ThemeableActivity implements CheckRefreshClick
         hueRail.setOnBand(bucket -> applyHueDim());
         // the scrollbar would otherwise be drawn down the middle of the rail's strip
         recyclerView.setVerticalScrollBarEnabled(false);
+        // Views can be attached without any scroll (reload, delete, rotate), and
+        // must arrive already dimmed. Posted so it lands after the adapter's
+        // own reset of the view.
+        recyclerView.addOnChildAttachStateChangeListener(
+                new RecyclerView.OnChildAttachStateChangeListener() {
+                    @Override public void onChildViewAttachedToWindow(View v) {
+                        if (hueRail != null && hueRail.selected() >= 0) v.post(() -> {
+                            v.animate().cancel();
+                            v.setTranslationY(0f);
+                            applyHueDim();
+                        });
+                    }
+                    @Override public void onChildViewDetachedFromWindow(View v) {}
+                });
         recyclerView.addOnScrollListener(new RecyclerView.OnScrollListener() {
             @Override public void onScrolled(RecyclerView rv, int dx, int dy) {
                 // Recycled views arrive with whatever alpha they last had, so the
@@ -961,8 +975,10 @@ public class MainActivity extends ThemeableActivity implements CheckRefreshClick
         lastFavSig = favSig;
 
         if (noData || mediaChanged) {
-            // real change (or first load) — do the full rescan
-            refreshPhotos();
+            // real change (or first load) — do the full rescan. onCreate has
+            // already started one on a cold start; a second would read the
+            // whole library twice.
+            if (mediaProvider == null) refreshPhotos();
             return;
         }
 

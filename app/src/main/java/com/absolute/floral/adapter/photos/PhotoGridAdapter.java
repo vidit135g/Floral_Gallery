@@ -133,6 +133,7 @@ public class PhotoGridAdapter extends RecyclerView.Adapter<RecyclerView.ViewHold
     public void setTimeline(PhotoTimeline t) {
         if (t == null) return;
         this.fullTimeline = t;
+        loadAspects();   // pick up the shapes of anything added since last time
         PhotoTimeline next = apply(t);
         if (timeline != null && next.rows.size() == timeline.rows.size()
                 && next.items.size() == timeline.items.size()) {
@@ -277,7 +278,12 @@ public class PhotoGridAdapter extends RecyclerView.Adapter<RecyclerView.ViewHold
 
     @Override public void onAttachedToRecyclerView(@NonNull RecyclerView rv) {
         host = rv;
-        if (justified) com.absolute.floral.data.AspectIndex.load(activity,
+        loadAspects();
+    }
+
+    private void loadAspects() {
+        final RecyclerView rv = host;
+        if (justified && rv != null) com.absolute.floral.data.AspectIndex.load(activity,
                 () -> rv.post(this::notifyDataSetChanged));
     }
 

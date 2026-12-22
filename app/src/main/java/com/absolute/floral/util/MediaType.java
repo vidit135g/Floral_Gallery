@@ -119,8 +119,10 @@ public class MediaType {
         if (path == null) {
             return false;
         }
+        // lowered once: this runs several times for every item in the library
+        String lower = path.toLowerCase(java.util.Locale.ROOT);
         for (int i = 0; i < extensions.length; i++) {
-            if (path.toLowerCase().endsWith(extensions[i])) {
+            if (lower.endsWith(extensions[i])) {
                 return true;
             }
         }

@@ -33,7 +33,8 @@ public class MediaStoreRetriever extends Retriever {
             MediaStore.Video.VideoColumns.DATE_TAKEN,
             MediaStore.Files.FileColumns.DATE_MODIFIED,
             MediaStore.Files.FileColumns.DATE_ADDED,
-            BaseColumns._ID};
+            BaseColumns._ID,
+            MediaStore.Files.FileColumns.SIZE};
 
     @Override
     void loadAlbums(final Activity context, boolean hiddenFolders) {
@@ -51,29 +52,20 @@ public class MediaStoreRetriever extends Retriever {
 
         Uri queryUri = MediaStore.Files.getContentUri("external");
 
-        CursorLoader cursorLoader = new CursorLoader(
-                context,
-                queryUri,
-                projection,
-                selection,
-                null, // Selection args (none).
-                MediaStore.Files.FileColumns.DATE_ADDED);
-
-        final Cursor cursor = cursorLoader.loadInBackground();
-
-        if (cursor == null) {
-            return;
-        }
-
-        //search hiddenFolders
-        if (hiddenFolders) {
-            ArrayList<Album> hiddenAlbums = checkHiddenFolders(context);
-            albums.addAll(hiddenAlbums);
-        }
-
+        // Both the query and the hidden-folder walk used to run on the UI
+        // thread, which froze the screen for seconds on a large library.
         AsyncTask.execute(new Runnable() {
             @Override
             public void run() {
+                final Cursor cursor = context.getContentResolver().query(queryUri, projection,
+                        selection, null, MediaStore.Files.FileColumns.DATE_ADDED);
+                if (cursor == null) {
+                    return;
+                }
+                if (hiddenFolders) {
+                    albums.addAll(checkHiddenFolders(context));
+                }
+
                 if (cursor.moveToFirst()) {
                     String path;
                     long dateTaken, id;
@@ -84,15 +76,17 @@ public class MediaStoreRetriever extends Retriever {
                         path = cursor.getString(pathColumn);
                         if (path == null) continue;
                         File file = new File(path);
-                        if (!file.exists() || file.length() == 0) {
-                            try {
-                                long deadId = cursor.getLong(idColumn);
-                                Uri deadUri = ContentUris.withAppendedId(
-                                        MediaStore.Files.getContentUri("external"), deadId);
-                                context.getContentResolver().delete(deadUri, null, null);
-                            } catch (Exception ignored) {}
-                            continue;
-                        }
+                        // Empty entries are left out, never deleted: deleting a
+                        // MediaStore row deletes the file, and a photo still being
+                        // written or downloaded is empty for a moment. The size
+                        // comes from the cursor - asking the file system twice per
+                        // item cost most of the load time.
+                        int sizeColumn = cursor.getColumnIndex(MediaStore.Files.FileColumns.SIZE);
+                        if (sizeColumn >= 0 && !cursor.isNull(sizeColumn)
+                                && cursor.getLong(sizeColumn) == 0) continue;
+                        // Before Android 10 the index can keep rows for deleted files.
+                        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.Q
+                                && !file.exists()) continue;
                         AlbumItem albumItem = AlbumItem.getInstance(context, path);
                         if (albumItem != null) {
                             //set dateTaken
