@@ -102,7 +102,7 @@ public class PhotoSelectionBar {
 
     private void build() {
         if (bottomBar != null) return;
-        int blue = a.getResources().getColor(R.color.ios_blue);
+        int blue = com.absolute.floral.soma.Soma.action(a);
 
         LinearLayout bar = new LinearLayout(a);
         bar.setOrientation(LinearLayout.HORIZONTAL);

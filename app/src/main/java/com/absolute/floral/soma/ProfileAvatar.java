@@ -52,11 +52,20 @@ public class ProfileAvatar extends TextView {
         return sb.length() == 0 ? "F" : sb.toString();
     }
 
+    /**
+     * Kept as a gradient so the avatar still has some dimension, but the hue is
+     * gone: it used to be derived from the name's hashCode, which meant the app
+     * invented a saturated colour out of nothing and put it in the corner of
+     * every screen. The name now varies the value instead, so two people still
+     * get visibly different avatars without either introducing a hue.
+     */
     public static int[] hueGradient(String name) {
         int h = (name == null ? 0 : name.hashCode());
-        float hue = ((h % 360) + 360) % 360;
-        float[] a = { hue, 0.62f, 0.68f };
-        float[] b = { (hue + 26f) % 360f, 0.66f, 0.52f };
+        int step = ((h % 5) + 5) % 5;
+        float top = 0.34f + step * 0.035f;
+        float bot = top - 0.14f;
+        float[] a = { 240f, 0.04f, top };
+        float[] b = { 240f, 0.05f, bot };
         return new int[]{ android.graphics.Color.HSVToColor(a),
                 android.graphics.Color.HSVToColor(b) };
     }

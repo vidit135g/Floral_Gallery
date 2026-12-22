@@ -240,7 +240,7 @@ public final class CollectionsScreen {
                         TextView t = new TextView(a);
                         boolean named = person.name != null && !person.name.isEmpty();
                         t.setText(named ? person.name : "Add Name");
-                        t.setTextColor(named ? s.ink : a.getResources().getColor(R.color.ios_blue));
+                        t.setTextColor(named ? s.ink : com.absolute.floral.soma.Soma.action(a));
                         t.setTextSize(11);
                         t.setTypeface(Soma.body(a), named ? Typeface.BOLD : Typeface.NORMAL);
                         t.setPadding(0, dp(a, 6), 0, 0);
@@ -344,7 +344,7 @@ public final class CollectionsScreen {
             reorder.setText("Reorder");
             reorder.setTypeface(Soma.body(a), Typeface.BOLD);
             reorder.setTextSize(15);
-            reorder.setTextColor(a.getResources().getColor(R.color.ios_blue));
+            reorder.setTextColor(com.absolute.floral.soma.Soma.action(a));
             reorder.setPadding(dp(a, 18), dp(a, 22), dp(a, 18), dp(a, 8));
             reorder.setOnClickListener(v ->
                     Toast.makeText(a, "Section reordering is coming soon", Toast.LENGTH_SHORT).show());
@@ -413,7 +413,7 @@ public final class CollectionsScreen {
                 act.setText("Edit");
                 act.setTypeface(Soma.body(a), Typeface.BOLD);
                 act.setTextSize(13);
-                act.setTextColor(a.getResources().getColor(R.color.ios_blue));
+                act.setTextColor(com.absolute.floral.soma.Soma.action(a));
                 act.setPadding(dp(a, 8), dp(a, 6), dp(a, 8), dp(a, 6));
                 act.setOnClickListener(v -> action.run());
                 header.addView(act);

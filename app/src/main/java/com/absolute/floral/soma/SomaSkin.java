@@ -27,7 +27,12 @@ public final class SomaSkin {
         if (t instanceof BlackTheme) base = Soma.BASE_OLED;
         else if (t.isBaseLight())    base = Soma.BASE_LIGHT;
         else                          base = Soma.BASE_DARK;
-        return Soma.forNow(a, base);
+        Soma soma = Soma.forNow(a, base);
+        // Every screen reads its palette through here, so this is the one place
+        // the bento's value ramps can learn which way up they are. Before this,
+        // the tiles were light on every theme and glared on the dark ones.
+        com.absolute.floral.bento.Bento.setDark(!soma.lightBase);
+        return soma;
     }
 
     /** Paint the window + root a flat Material surface colour. */

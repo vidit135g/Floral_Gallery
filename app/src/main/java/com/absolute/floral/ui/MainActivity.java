@@ -1009,7 +1009,7 @@ public class MainActivity extends ThemeableActivity implements CheckRefreshClick
             bar.addView(mkBarAction("Share", soma, () -> bulkShare()));
             bar.addView(mkBarAction("Favourite", soma, () -> bulkFavourite()));
             bar.addView(mkBarAction("Delete", soma, () -> bulkDelete()));
-            TextView done = mkBarText("Done", getResources().getColor(R.color.ios_blue), true);
+            TextView done = mkBarText("Done", com.absolute.floral.soma.Soma.action(this), true);
             done.setPadding(Math.round(12 * d), Math.round(8 * d), Math.round(4 * d), Math.round(8 * d));
             done.setOnClickListener(v -> { photoAdapter.clearSelection(); });
             bar.addView(done);
@@ -1033,7 +1033,7 @@ public class MainActivity extends ThemeableActivity implements CheckRefreshClick
             tbg.setColor(soma.lightBase ? 0xFFFFFFFF : 0xFF131314);
             top.setBackground(tbg);
             top.setElevation(12 * d);
-            TextView cancel = mkBarText("Cancel", getResources().getColor(R.color.ios_blue), false);
+            TextView cancel = mkBarText("Cancel", com.absolute.floral.soma.Soma.action(this), false);
             cancel.setPadding(Math.round(6 * d), Math.round(8 * d), Math.round(10 * d), Math.round(8 * d));
             cancel.setOnClickListener(v -> photoAdapter.clearSelection());
             top.addView(cancel);
@@ -1041,7 +1041,7 @@ public class MainActivity extends ThemeableActivity implements CheckRefreshClick
             selectionTitle.setGravity(android.view.Gravity.CENTER);
             top.addView(selectionTitle, new LinearLayout.LayoutParams(0,
                     ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            TextView all = mkBarText("Select All", getResources().getColor(R.color.ios_blue), false);
+            TextView all = mkBarText("Select All", com.absolute.floral.soma.Soma.action(this), false);
             all.setPadding(Math.round(10 * d), Math.round(8 * d), Math.round(6 * d), Math.round(8 * d));
             all.setOnClickListener(v -> {
                 photoAdapter.dragSelectRange(0, photoAdapter.getItemCount() - 1, true);

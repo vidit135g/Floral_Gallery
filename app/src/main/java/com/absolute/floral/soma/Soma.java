@@ -59,7 +59,7 @@ public final class Soma {
 
     /** Kept for source compatibility; the palette no longer varies by time. */
     public static int accentForHour(int hour) {
-        return 0xFF0B57D0;
+        return 0xFF1B1B1F;
     }
 
     public static Soma forHour(Context ctx, int base, int hour) {
@@ -72,8 +72,8 @@ public final class Soma {
                     0xFFE3E3E3,   // ink
                     0xFFC4C7C5,   // inkSoft
                     0xFF9AA0A6,   // inkMute
-                    0xFFA8C7FA,   // accent
-                    0xFF0842A0,   // accentSoft
+                    0xFFEDEDEF,   // accent     - ink, not a hue
+                    0xFF2A2A2E,   // accentSoft
                     0x99000000, false);
         }
         if (base == BASE_DARK) {
@@ -81,7 +81,7 @@ public final class Soma {
             return new Soma(g,
                     0xFF1E1F20, 0xFF2D2F31, 0xFF3C4043,
                     0xFFE3E3E3, 0xFFC4C7C5, 0xFF9AA0A6,
-                    0xFFA8C7FA, 0xFF0842A0,
+                    0xFFEDEDEF, 0xFF2A2A2E,
                     0x99000000, false);
         }
         // light — Google Photos default
@@ -93,8 +93,8 @@ public final class Soma {
                 0xFF1F1F1F,   // ink
                 0xFF444746,   // inkSoft
                 0xFF5F6368,   // inkMute  (Google grey)
-                0xFF0B57D0,   // accent   (M3 primary blue)
-                0xFFE8F0FE,   // accentSoft
+                0xFF1B1B1F,   // accent     - ink, not a hue
+                0xFFE8E8EB,   // accentSoft
                 0x66000000, true);
     }
 
@@ -137,6 +137,21 @@ public final class Soma {
     public static Typeface bodyRegular(Context c) {
         if (regular == null) regular = asset(c, "fonts/regular.ttf", load(c));
         return regular;
+    }
+
+    /**
+     * The colour an interactive action is drawn in - Done, Select All, Open, the
+     * active navigation chip.
+     *
+     * Ten call-sites used to read R.color.ios_blue straight off the resources,
+     * bypassing the palette entirely, which is why the navigation chip stayed
+     * blue after the accent became achromatic. A static resource also cannot
+     * answer this correctly: Floral picks its own light, dark and OLED themes
+     * rather than following the system, so the right ink depends on a palette
+     * that only exists at runtime.
+     */
+    public static int action(Context c) {
+        return com.absolute.floral.soma.SomaSkin.read(c).accent;
     }
 
     /* ----- drawables ----- */

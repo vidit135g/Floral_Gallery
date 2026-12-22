@@ -172,7 +172,7 @@ public final class HomeScreen {
                 TextView open = new TextView(a);
                 open.setText("Open the map");
                 open.setTypeface(Soma.body(a), Typeface.BOLD);
-                open.setTextColor(a.getResources().getColor(R.color.ios_blue));
+                open.setTextColor(com.absolute.floral.soma.Soma.action(a));
                 open.setTextSize(14);
                 open.setPadding(dp(2), dp(4), 0, 0);
                 open.setOnClickListener(v -> a.startActivity(new Intent(a, PhotoMapActivity.class)));
@@ -192,11 +192,13 @@ public final class HomeScreen {
             f.setLayoutParams(flp);
             final float r = dp(26);
 
-            // a soft twilight gradient — periwinkle → lilac → mauve; soothing,
-            // on the Floral / iOS-18 family palette
+            // The hero was a periwinkle-to-mauve twilight gradient - the single
+            // largest block of invented colour in the app, sitting directly above
+            // the photographs it introduces. It is now graphite: the same fall of
+            // light across the tile with the hue taken out.
             GradientDrawable body = new GradientDrawable(
                     GradientDrawable.Orientation.TL_BR,
-                    new int[]{ 0xFF7C8CC4, 0xFF9C8FCB, 0xFFB98FC0 });
+                    new int[]{ 0xFF3A3A3E, 0xFF2C2C30, 0xFF1E1E22 });
             body.setCornerRadius(r);
             GradientDrawable sheen = new GradientDrawable();
             sheen.setShape(GradientDrawable.RECTANGLE);
@@ -219,15 +221,28 @@ public final class HomeScreen {
             if (cover != null) {
                 ImageView img = new ImageView(a);
                 img.setScaleType(ImageView.ScaleType.CENTER_CROP);
-                img.setImageAlpha(88);
+                // The photograph was held at 34% opacity because a violet wash
+                // was going to be painted over it anyway. With the wash gone it
+                // can simply be the picture it is.
+                img.setImageAlpha(190);
                 com.bumptech.glide.Glide.with(a)
                         .load(CollectionsScreen.cover(a, cover)).centerCrop().into(img);
                 f.addView(img, new FrameLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-                // twilight wash so the card keeps its colour whatever the photo is
+                // This was a "twilight wash so the card keeps its colour whatever
+                // the photo is" - 60% periwinkle, 35% blue and 67% violet laid
+                // straight over the user's own photograph, so the hero looked the
+                // same no matter what had been shot. It is the clearest case of the
+                // app insisting on a colour of its own, and it measured a blue cast
+                // of R-B = -49 while every neutral tile beside it measured -2.
+                //
+                // What replaces it does the one job the wash was also doing:
+                // holding the white title legible. Pure black at the same alphas
+                // darkens without staining, so a green photograph now makes a green
+                // hero and a red one makes a red hero.
                 View tint = new View(a);
                 tint.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                        new int[]{ 0x995F6FB8, 0x593F7BC0, 0xAA6E4E9C }));
+                        new int[]{ 0x4D000000, 0x33000000, 0x73000000 }));
                 f.addView(tint, new FrameLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
             }

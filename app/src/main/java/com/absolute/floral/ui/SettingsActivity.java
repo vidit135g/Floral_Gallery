@@ -309,7 +309,7 @@ public class SettingsActivity extends ThemeableActivity {
         TextView t = new TextView(this);
         t.setText(label);
         t.setTextSize(15);
-        t.setTextColor(getResources().getColor(R.color.ios_blue));
+        t.setTextColor(com.absolute.floral.soma.Soma.action(this));
         t.setTypeface(Soma.body(this));
         row.addView(t);
         row.setOnClickListener(v -> r.run());

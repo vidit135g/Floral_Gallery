@@ -74,10 +74,10 @@ public class PhotoNav extends LinearLayout {
 
     private void restyle() {
         if (soma == null) return;
-        int active = getResources().getColor(com.absolute.floral.R.color.ios_blue);
+        int active = soma.accent;
         for (int i = 0; i < tabs.length; i++) {
             boolean on = i == current;
-            tabs[i].setTextColor(on ? 0xFFFFFFFF : soma.inkMute);
+            tabs[i].setTextColor(on ? (soma.lightBase ? 0xFFFFFFFF : 0xFF101012) : soma.inkMute);
             GradientDrawable chip = new GradientDrawable();
             chip.setCornerRadius(dp(20));
             chip.setColor(on ? active : 0x00000000);

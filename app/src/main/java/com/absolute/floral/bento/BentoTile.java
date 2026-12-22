@@ -138,9 +138,15 @@ public class BentoTile extends FrameLayout {
         this.gi = accentIndex;
         this.photoMode = true;
         if (uriOrPath != null) Glide.with(getContext()).load(uriOrPath).centerCrop().into(cover);
+        // Four evenly spaced stops, so these land at 0%, 33%, 66% and 100% of
+        // the tile's height. The old ramp was still only 7% black two thirds of
+        // the way down, which is where a short tile's label actually sits - white
+        // type on a pale photograph with effectively nothing behind it, which is
+        // why "Recently Added" was unreadable on a light cover. The weight now
+        // arrives across the bottom half, where the type is.
         android.graphics.drawable.GradientDrawable s = new android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{ 0x0D000000, 0x00000000, 0x12000000, 0x80000000 });
+                new int[]{ 0x00000000, 0x1A000000, 0x66000000, 0xBF000000 });
         scrim.setBackground(s);
         value.setTextColor(0xFFFFFFFF);
         label.setTextColor(0xFFFFFFFF);
