@@ -48,7 +48,8 @@ android {
 
     buildTypes {
         release {
-            signingConfig signingConfigs.release
+            // Sign only when keystore.properties supplied a key; otherwise build unsigned.
+            if (signingConfigs.release.storeFile != null) signingConfig signingConfigs.release
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
