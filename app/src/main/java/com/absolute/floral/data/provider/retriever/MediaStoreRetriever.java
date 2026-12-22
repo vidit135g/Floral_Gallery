@@ -228,6 +228,9 @@ public class MediaStoreRetriever extends Retriever {
         } catch (SecurityException e) {
             Toast.makeText(context, "Permission Error", Toast.LENGTH_SHORT).show();
             return null;
+        } catch (RuntimeException e) {
+            // document and share providers have no path column
+            return null;
         }
     }
 

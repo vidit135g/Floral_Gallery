@@ -92,7 +92,18 @@ public class FileOperationDialogActivity extends ThemeableActivity {
             return;
         }
 
-        showFolderSelectorDialog(files);
+        if (ACTION_MOVE.equals(action) && savedInstanceState == null) {
+            // ask up front: the move itself runs after this screen is gone
+            withWriteAccess(filePaths, () -> showFolderSelectorDialog(files));
+        } else {
+            showFolderSelectorDialog(files);
+        }
+    }
+
+    @Override
+    protected void onWriteAccessDenied() {
+        setResult(RESULT_CANCELED, null);
+        finish();
     }
 
     private interface NewFolderCallback {

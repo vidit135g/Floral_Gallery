@@ -224,7 +224,7 @@ public class ExifEditorActivity extends ThemeableActivity {
                             @Override
                             public void onClick(DialogInterface dialogInterface, int i) {
                                 // remove all Exif data
-                                ExifUtil.removeExifData(exifInterface, new ExifUtil.Callback() {
+                                withWriteAccess(new String[]{exifPath()}, () -> ExifUtil.removeExifData(exifInterface, new ExifUtil.Callback() {
                                     @Override
                                     public void done(final boolean success) {
                                         ExifEditorActivity.this.runOnUiThread(new Runnable() {
@@ -237,7 +237,7 @@ public class ExifEditorActivity extends ThemeableActivity {
                                             }
                                         });
                                     }
-                                });
+                                }));
                             }
                         })
                         .setNegativeButton(R.string.cancel, null)
@@ -255,7 +255,16 @@ public class ExifEditorActivity extends ThemeableActivity {
         save.setVisible(show && editedItems.size() > 0);
     }
 
+    private String exifPath() {
+        AlbumItem item = getIntent().getParcelableExtra(ALBUM_ITEM);
+        return item == null ? null : item.getPath();
+    }
+
     public void saveChanges() {
+        withWriteAccess(new String[]{exifPath()}, this::writeChanges);
+    }
+
+    private void writeChanges() {
         ExifUtil.saveChanges(exifInterface, editedItems, new ExifUtil.Callback() {
             @Override
             public void done(final boolean success) {

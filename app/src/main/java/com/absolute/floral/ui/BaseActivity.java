@@ -113,8 +113,45 @@ public abstract class BaseActivity extends AppCompatActivity {
         removableStoragePermissionRequestBroadcastReceiver = null;
     }
 
+    private static final int WRITE_ACCESS_REQUEST_CODE = 0x5A7F;
+    private Runnable afterWriteAccess;
+
+    /**
+     * Changing a file Floral did not create needs the user's consent on
+     * Android 11+. Ask for it, then run the operation; without this, rename,
+     * move and metadata edits fail on ordinary camera photos.
+     */
+    public void withWriteAccess(String[] paths, Runnable action) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            java.util.ArrayList<Uri> uris = com.absolute.floral.util.MediaOps
+                    .urisFor(this, java.util.Arrays.asList(paths));
+            if (!uris.isEmpty()) {
+                try {
+                    afterWriteAccess = action;
+                    startIntentSenderForResult(android.provider.MediaStore
+                                    .createWriteRequest(getContentResolver(), uris).getIntentSender(),
+                            WRITE_ACCESS_REQUEST_CODE, null, 0, 0, 0);
+                    return;
+                } catch (Exception e) {
+                    e.printStackTrace();
+                    afterWriteAccess = null;
+                }
+            }
+        }
+        action.run();
+    }
+
+    protected void onWriteAccessDenied() {}
+
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        if (requestCode == WRITE_ACCESS_REQUEST_CODE) {
+            Runnable action = afterWriteAccess;
+            afterWriteAccess = null;
+            if (resultCode != RESULT_OK) onWriteAccessDenied();
+            else if (action != null) action.run();
+            return;
+        }
         switch (requestCode) {
             case MainActivity.REMOVABLE_STORAGE_PERMISSION_REQUEST_CODE:
                 if (resultCode == RESULT_OK && workIntent != null) {

@@ -174,7 +174,8 @@ public class Rename extends FileOperation {
                             final File_POJO[] files = new File_POJO[]{file};
                             Intent intent = FileOperation.getDefaultIntent(activity, FileOperation.RENAME, files)
                                             .putExtra(FileOperation.NEW_FILE_NAME, newFileName);
-                            activity.startService(intent);
+                            activity.withWriteAccess(new String[]{file.getPath()},
+                                    () -> activity.startService(intent));
                         }
                     })
                     .setNegativeButton(R.string.cancel, null)

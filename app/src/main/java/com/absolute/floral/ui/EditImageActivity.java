@@ -257,6 +257,13 @@ public class EditImageActivity extends AppCompatActivity {
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         switch (requestCode) {
+            case WRITE_REQUEST_CODE:
+                if (resultCode == RESULT_OK && pendingUri != null) {
+                    saveCroppedImage(pendingUri, pendingBitmap, pendingExif);
+                }
+                pendingUri = null;
+                pendingBitmap = null;
+                break;
             case STORAGE_FRAMEWORK_REQUEST_CODE:
                 if (resultCode == RESULT_OK) {
                     Uri uri = data.getData();
@@ -282,9 +289,14 @@ public class EditImageActivity extends AppCompatActivity {
                 try {
                     OutputStream outputStream;
                     try {
-                        outputStream = getContentResolver().openOutputStream(uri);
+                        // "wt": a smaller image must not leave the old tail behind
+                        outputStream = getContentResolver().openOutputStream(uri, "wt");
                     } catch (SecurityException e) {
-                        outputStream = null;
+                        // Floral did not create this file, so Android wants the
+                        // user's say-so first. This used to return silently, and
+                        // the edit was simply lost.
+                        runOnUiThread(() -> askToWrite(e, uri, newPath, bitmap, exifData));
+                        return;
                     }
 
                     if (outputStream != null) {
@@ -292,16 +304,17 @@ public class EditImageActivity extends AppCompatActivity {
                         outputStream.flush();
                         outputStream.close();
                     } else {
+                        showSaveError();
                         return;
                     }
 
                     //save Exif-Data
-                    if (exifData != null) {
+                    if (exifData != null && newPath != null) {
                         ExifUtil.saveExifData(newPath, exifData);
                     }
 
                     //scan path
-                    if (imagePath != null) {
+                    if (imagePath != null && newPath != null) {
                         FileOperation.Util.scanPaths(EditImageActivity.this, new String[]{newPath},
                                 new FileOperation.Util.MediaScannerCallback() {
                                     @Override
@@ -319,11 +332,53 @@ public class EditImageActivity extends AppCompatActivity {
                             finish();
                         }
                     });
-                } catch (IOException e) {
+                } catch (IOException | RuntimeException e) {
                     e.printStackTrace();
+                    showSaveError();
                 }
             }
         });
+    }
+
+    private static final int WRITE_REQUEST_CODE = 0x5A7E;
+    private Uri pendingUri;
+    private Bitmap pendingBitmap;
+    private ExifUtil.ExifItem[] pendingExif;
+
+    private void showSaveError() {
+        runOnUiThread(() -> Toast.makeText(this, R.string.error, Toast.LENGTH_SHORT).show());
+    }
+
+    /** Ask the system for write access to someone else's file, then save again. */
+    private void askToWrite(SecurityException cause, Uri uri, String path,
+                            Bitmap bitmap, ExifUtil.ExifItem[] exifData) {
+        try {
+            android.content.IntentSender sender = null;
+            Uri target = uri;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                Uri media = com.absolute.floral.util.MediaOps.contentUri(this, path);
+                if (media != null) {
+                    target = media;
+                    sender = android.provider.MediaStore.createWriteRequest(getContentResolver(),
+                            java.util.Collections.singletonList(media)).getIntentSender();
+                }
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+                    && cause instanceof android.app.RecoverableSecurityException) {
+                sender = ((android.app.RecoverableSecurityException) cause)
+                        .getUserAction().getActionIntent().getIntentSender();
+            }
+            if (sender == null) {
+                showSaveError();
+                return;
+            }
+            pendingUri = target;
+            pendingBitmap = bitmap;
+            pendingExif = exifData;
+            startIntentSenderForResult(sender, WRITE_REQUEST_CODE, null, 0, 0, 0);
+        } catch (Exception e) {
+            e.printStackTrace();
+            showSaveError();
+        }
     }
 
     @Override
