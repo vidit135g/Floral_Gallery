@@ -83,6 +83,16 @@ public class PhotoTimeline {
         return t;
     }
 
+    /** Append a titled group. Used where the grouping is something other than date. */
+    public void addGroup(String title, List<AlbumItem> group) {
+        if (group.isEmpty()) return;
+        rows.add(new Row(title));
+        for (AlbumItem it : group) {
+            rows.add(new Row(it, null));
+            items.add(it);
+        }
+    }
+
     /** A copy with the given item paths removed (headers left even if now empty — harmless). */
     public PhotoTimeline without(java.util.Set<String> paths) {
         PhotoTimeline t = new PhotoTimeline();

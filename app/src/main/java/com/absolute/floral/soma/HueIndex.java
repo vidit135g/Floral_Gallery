@@ -68,6 +68,33 @@ public final class HueIndex {
         });
     }
 
+    /** Measure whatever is still missing, then call {@code done} on the worker thread. */
+    public static void measureAll(final java.util.List<String> paths, final Runnable done) {
+        POOL.execute(() -> {
+            for (String p : paths) {
+                if (p != null && !CACHE.containsKey(p)) CACHE.put(p, measure(p));
+            }
+            done.run();
+        });
+    }
+
+    /** Which bands hold at least one of these photographs. */
+    public static boolean[] present(Iterable<String> paths) {
+        boolean[] out = new boolean[BUCKETS];
+        for (String p : paths) {
+            int b = get(p);
+            if (b >= 0) out[b] = true;
+        }
+        return out;
+    }
+
+    private static final String[] NAMES = { "Red", "Amber", "Lime", "Green", "Emerald", "Teal",
+            "Sky", "Blue", "Violet", "Purple", "Magenta", "Rose" };
+
+    public static String name(int bucket) {
+        return bucket >= 0 && bucket < BUCKETS ? NAMES[bucket] : "No clear colour";
+    }
+
     /** How many of the paths given already have a measurement. */
     public static int measuredCount(Iterable<String> paths) {
         int n = 0;

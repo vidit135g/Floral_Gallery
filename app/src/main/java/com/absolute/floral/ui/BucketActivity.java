@@ -32,6 +32,9 @@ public class BucketActivity extends AppCompatActivity {
     public static String TITLE = "";
     public static String KICKER = "";
     public static List<AlbumItem> ITEMS;
+    /** One-shot: group the next bucket by colour rather than by date. */
+    public static boolean BY_HUE = false;
+    private boolean byHue;
 
     private PhotoGridAdapter adapter;
     private PhotoSelectionBar selectionBar;
@@ -43,6 +46,8 @@ public class BucketActivity extends AppCompatActivity {
         Soma soma = SomaSkin.read(this);
         if (ITEMS == null) { finish(); return; }
         items.addAll(ITEMS);
+        byHue = BY_HUE;
+        BY_HUE = false;
 
         FrameLayout host = new FrameLayout(this);
         host.setId(R.id.root_view);
@@ -90,6 +95,8 @@ public class BucketActivity extends AppCompatActivity {
 
         adapter = new PhotoGridAdapter(this, buildTimeline());
         adapter.setSpanCount(3);
+        adapter.setJustified(true);
+        glm.setSpanCount(adapter.gridSpan());
         adapter.setProvidedAlbum(syntheticAlbum());
         adapter.setFavoritePaths(FlagStore.favorites(this).all());
         glm.setSpanSizeLookup(adapter.spanSizeLookup());
@@ -110,6 +117,7 @@ public class BucketActivity extends AppCompatActivity {
         selectionBar.wire();
 
         refreshCount();
+        if (byHue) sortByHue();
         if (items.isEmpty()) {
             TextView empty = new TextView(this);
             empty.setText("Nothing here yet");
@@ -128,7 +136,40 @@ public class BucketActivity extends AppCompatActivity {
         return a;
     }
 
+    /** Measure in the background, then regroup the grid band by band. */
+    private void sortByHue() {
+        final java.util.List<String> paths = new java.util.ArrayList<>();
+        for (AlbumItem it : items) paths.add(it.getPath());
+        countLabel.setText("Reading colours\u2026");
+        com.absolute.floral.soma.HueIndex.measureAll(paths, () -> runOnUiThread(() -> {
+            if (isDestroyed()) return;
+            PhotoTimeline t = buildTimeline();
+            items.clear();
+            items.addAll(t.items);   // so swiping in the viewer follows the screen
+            adapter.setProvidedAlbum(syntheticAlbum());
+            adapter.setTimeline(t);
+            refreshCount();
+        }));
+    }
+
+    private PhotoTimeline hueTimeline() {
+        PhotoTimeline t = new PhotoTimeline();
+        for (int b = 0; b <= com.absolute.floral.soma.HueIndex.BUCKETS; b++) {
+            boolean last = b == com.absolute.floral.soma.HueIndex.BUCKETS;
+            java.util.List<AlbumItem> group = new ArrayList<>();
+            for (AlbumItem it : items) {
+                int h = com.absolute.floral.soma.HueIndex.get(it.getPath());
+                if (last ? h < 0 : h == b) group.add(it);
+            }
+            t.addGroup(com.absolute.floral.soma.HueIndex.name(last ? -1 : b), group);
+        }
+        return t;
+    }
+
     private PhotoTimeline buildTimeline() {
+        if (byHue && !items.isEmpty()
+                && com.absolute.floral.soma.HueIndex.get(items.get(0).getPath())
+                        != com.absolute.floral.soma.HueIndex.UNKNOWN) return hueTimeline();
         ArrayList<Album> bucket = new ArrayList<>();
         bucket.add(syntheticAlbum());
         return PhotoTimeline.from(bucket);

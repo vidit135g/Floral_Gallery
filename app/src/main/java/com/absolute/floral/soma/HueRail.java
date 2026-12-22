@@ -48,6 +48,14 @@ public class HueRail extends View {
 
     public void setDark(boolean d) { this.dark = d; invalidate(); }
 
+    // Bands with no photograph behind them. Selecting one would only blank the
+    // whole library, so they are drawn as stubs and ignore touch.
+    private boolean[] present;
+
+    public void setPresent(boolean[] p) { present = p; invalidate(); }
+
+    private boolean has(int band) { return present == null || present[band]; }
+
     public int selected() { return selected; }
 
     public void clear() {
@@ -71,7 +79,7 @@ public class HueRail extends View {
                 getParent().requestDisallowInterceptTouchEvent(true);
                 int b = bandAt(e.getY());
                 tapToClear = (b == selected);
-                if (b != selected) {
+                if (b != selected && has(b)) {
                     selected = b;
                     invalidate();
                     if (listener != null) listener.onBand(selected);
@@ -80,7 +88,7 @@ public class HueRail extends View {
             }
             case MotionEvent.ACTION_MOVE: {
                 int b = bandAt(e.getY());
-                if (b != selected) {
+                if (b != selected && has(b)) {
                     // A drag is a scrub through the hues, not a tap, so it
                     // cancels the clear the finger landed with.
                     tapToClear = false;
@@ -121,10 +129,10 @@ public class HueRail extends View {
             boolean any = selected >= 0;
             // The selected band widens and the rest step back, so the rail
             // reports its own state without needing a cursor drawn over it.
-            float inset = on ? 0f : (any ? w * 0.30f : w * 0.18f);
+            float inset = on ? 0f : (!has(i) ? w * 0.40f : any ? w * 0.30f : w * 0.18f);
             r.set(inset, top + i * band + gap / 2f, w, top + (i + 1) * band - gap / 2f);
             fill.setColor(HueIndex.bandColor(i, dark));
-            fill.setAlpha(on || !any ? 255 : 110);
+            fill.setAlpha(!has(i) ? 55 : on || !any ? 255 : 110);
             float rad = r.width() / 2f;
             canvas.drawRoundRect(r, rad, rad, fill);
         }

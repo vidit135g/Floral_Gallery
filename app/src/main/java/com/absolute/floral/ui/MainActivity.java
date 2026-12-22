@@ -423,6 +423,7 @@ public class MainActivity extends ThemeableActivity implements CheckRefreshClick
                 com.absolute.floral.data.PhotoTimeline.from(albums));
         photoAdapter.setSpanCount(photoSpan);
         photoAdapter.setContinuous(true);
+        photoAdapter.setJustified(true);
         // seed the bento screens from the (possibly cached) list so Home/Collections
         // don't read "0 items" on a cold start
         if (albums != null && !albums.isEmpty()) {
@@ -434,7 +435,7 @@ public class MainActivity extends ThemeableActivity implements CheckRefreshClick
             else hideSelectionBar();
         });
 
-        gridLayoutManager.setSpanCount(photoSpan);
+        gridLayoutManager.setSpanCount(photoAdapter.gridSpan());
         gridLayoutManager.setSpanSizeLookup(photoAdapter.spanSizeLookup());
         gridLayoutManager.setInitialPrefetchItemCount(photoSpan * 3);
         recyclerView.setItemAnimator(null);
@@ -535,6 +536,8 @@ public class MainActivity extends ThemeableActivity implements CheckRefreshClick
                 recyclerView.getPaddingRight() + railW + Math.round(10 * d),
                 recyclerView.getPaddingBottom());
         hueRail.setOnBand(bucket -> applyHueDim());
+        // the scrollbar would otherwise be drawn down the middle of the rail's strip
+        recyclerView.setVerticalScrollBarEnabled(false);
         recyclerView.addOnScrollListener(new RecyclerView.OnScrollListener() {
             @Override public void onScrolled(RecyclerView rv, int dx, int dy) {
                 // Recycled views arrive with whatever alpha they last had, so the
@@ -591,12 +594,12 @@ public class MainActivity extends ThemeableActivity implements CheckRefreshClick
      */
     private void indexHues() {
         if (photoAdapter == null) return;
-        for (String p : photoAdapter.allPaths()) {
-            com.absolute.floral.soma.HueIndex.request(p, (path, bucket) ->
-                    runOnUiThread(() -> {
-                        if (hueRail != null && hueRail.selected() >= 0) applyHueDim();
-                    }));
-        }
+        final java.util.List<String> paths = photoAdapter.allPaths();
+        com.absolute.floral.soma.HueIndex.measureAll(paths, () -> runOnUiThread(() -> {
+            if (hueRail == null) return;
+            hueRail.setPresent(com.absolute.floral.soma.HueIndex.present(paths));
+            if (hueRail.selected() >= 0) applyHueDim();
+        }));
     }
 
     /**
@@ -649,6 +652,12 @@ public class MainActivity extends ThemeableActivity implements CheckRefreshClick
             if (!library) hueRail.clear(); else recyclerView.post(this::indexHues);
         }
 
+        // The grid's fast scroller is a sibling view, so hiding the grid does not
+        // hide it. Its touch target is half a dp, so it was never a usable
+        // handle, and beside the hue rail its track reads as a stray line.
+        View scroller = findViewById(R.id.fastScroller);
+        if (scroller != null) scroller.setVisibility(View.GONE);
+
         View show = isHome ? homeScroll : library ? recyclerView : collectionsScroll;
         for (View v : new View[]{ homeScroll, recyclerView, collectionsScroll }) {
             if (v == null || v == show) continue;
@@ -693,7 +702,7 @@ public class MainActivity extends ThemeableActivity implements CheckRefreshClick
         photoSpan = span;
         Settings.getInstance(this).setColumnCount(span);
         photoAdapter.setSpanCount(span);
-        gridLayoutManager.setSpanCount(span);
+        gridLayoutManager.setSpanCount(photoAdapter.gridSpan());
         photoAdapter.notifyDataSetChanged();
     }
 
@@ -1013,12 +1022,26 @@ public class MainActivity extends ThemeableActivity implements CheckRefreshClick
         return super.onOptionsItemSelected(item);
       }
 
+    /** The whole library arranged by colour instead of by date. */
+    private void openSpectrum() {
+        if (photoAdapter == null) return;
+        BucketActivity.TITLE = "Spectrum";
+        BucketActivity.KICKER = "YOUR LIBRARY BY COLOUR";
+        BucketActivity.ITEMS = com.absolute.floral.data.PhotoTimeline.from(albums).items;
+        BucketActivity.BY_HUE = true;
+        startActivity(new Intent(this, BucketActivity.class));
+    }
+
     private void showLibraryMenu() {
         View anchor = findViewById(R.id.library_more);
         if (anchor == null) anchor = findViewById(R.id.toolbar);
         androidx.appcompat.widget.PopupMenu pm =
                 new androidx.appcompat.widget.PopupMenu(this, anchor);
         pm.getMenuInflater().inflate(R.menu.library_more_popup, pm.getMenu());
+        pm.getMenu().add(0, R.id.menu_spectrum, 0, "Spectrum").setOnMenuItemClickListener(i -> {
+            openSpectrum();
+            return true;
+        });
         final android.content.SharedPreferences lib =
                 getSharedPreferences("library_ui", MODE_PRIVATE);
         boolean captured = "captured".equals(lib.getString("sort", "recent"));
@@ -1376,10 +1399,16 @@ public class MainActivity extends ThemeableActivity implements CheckRefreshClick
 
     @Override
     public void onBackPressed() {
-        if (!recyclerViewAdapter.onBackPressed()) {
-
-            moveTaskToBack(true);
+        // Back cancels a selection before it does anything else. This used to
+        // fall through to moveTaskToBack unconditionally, so pressing it with
+        // photographs selected threw the user out of the app.
+        if (photoAdapter != null && photoAdapter.isSelectionMode()) {
+            photoAdapter.clearSelection();
+            hideSelectionBar();
+            return;
         }
+        // true means the folder grid consumed it by leaving its own selection
+        if (recyclerViewAdapter != null && recyclerViewAdapter.onBackPressed()) return;
         moveTaskToBack(true);
 
     }

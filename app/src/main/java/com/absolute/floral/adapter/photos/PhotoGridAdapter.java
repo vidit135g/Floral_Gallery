@@ -245,10 +245,55 @@ public class PhotoGridAdapter extends RecyclerView.Adapter<RecyclerView.ViewHold
         return out;
     }
 
+    /* -------- justified rows -------- */
+
+    private boolean justified = false;
+    private RecyclerView host;
+    private JustifiedRows packed;
+    private PhotoTimeline packedFor;
+    private int packedSpan, packedWidth, packedAspects;
+
+    /** Library uses justified rows; other grids keep their squares. */
+    public void setJustified(boolean j) { justified = j; }
+
+    /** The span count the layout manager must be given. */
+    public int gridSpan() { return justified ? JustifiedRows.SPANS : spanCount; }
+
+    private JustifiedRows packed() {
+        int width = host == null ? 0
+                : host.getWidth() - host.getPaddingLeft() - host.getPaddingRight();
+        if (width <= 0) width = activity.getResources().getDisplayMetrics().widthPixels;
+        int aspects = com.absolute.floral.data.AspectIndex.version();
+        if (packed == null || packedFor != timeline || packedSpan != spanCount
+                || packedWidth != width || packedAspects != aspects) {
+            packed = new JustifiedRows(timeline, spanCount, width);
+            packedFor = timeline;
+            packedSpan = spanCount;
+            packedWidth = width;
+            packedAspects = aspects;
+        }
+        return packed;
+    }
+
+    @Override public void onAttachedToRecyclerView(@NonNull RecyclerView rv) {
+        host = rv;
+        if (justified) com.absolute.floral.data.AspectIndex.load(activity,
+                () -> rv.post(this::notifyDataSetChanged));
+    }
+
     public GridLayoutManager.SpanSizeLookup spanSizeLookup() {
+        // The index and group overrides matter: the default ones walk from the
+        // first item on every call, which is quadratic across a large library.
         return new GridLayoutManager.SpanSizeLookup() {
             @Override public int getSpanSize(int position) {
+                if (justified) return packed().size[position];
                 return rowAt(position).header ? spanCount : 1;
+            }
+            @Override public int getSpanIndex(int position, int count) {
+                return justified ? packed().index[position] : super.getSpanIndex(position, count);
+            }
+            @Override public int getSpanGroupIndex(int position, int count) {
+                return justified ? packed().group[position] : super.getSpanGroupIndex(position, count);
             }
         };
     }
@@ -318,6 +363,8 @@ public class PhotoGridAdapter extends RecyclerView.Adapter<RecyclerView.ViewHold
             return;
         }
         ItemHolder h = (ItemHolder) holder;
+        ((com.absolute.floral.ui.widget.SquareFrameLayout) h.itemView)
+                .setRowHeight(justified ? packed().height[position] : 0);
         final AlbumItem item = row.item;
         final String albumPath = row.albumPath;
 
