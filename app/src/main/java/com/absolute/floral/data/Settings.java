@@ -219,7 +219,9 @@ public class Settings {
         } else if (style == List.getValue(context)) {
             return new List();
         }
-        return null;
+        // a value saved by an older release: fall back to the default style,
+        // returning null here crashed MainActivity.onCreate
+        return new NestedRecyclerView();
     }
 
     public int getColumnCount(Context context) {
